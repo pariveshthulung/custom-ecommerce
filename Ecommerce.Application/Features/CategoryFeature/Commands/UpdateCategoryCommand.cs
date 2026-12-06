@@ -15,6 +15,7 @@ public static class UpdateCategoryCommand
     {
         public Validator(IReadonlyCategoryRepository readonlyCategoryRepository)
         {
+            ClassLevelCascadeMode = CascadeMode.Stop;
             RuleFor(x => x.Name)
                 .NotEmpty()
                 .WithMessage("Name is required")
@@ -22,6 +23,17 @@ public static class UpdateCategoryCommand
             RuleFor(x => x.CategoryGuid)
                 .MustAsync(readonlyCategoryRepository.ExistAsync)
                 .WithMessage("Category does not exist");
+            RuleFor(x => x)
+                .MustAsync(
+                    async (command, cancellationToken) =>
+                        !await readonlyCategoryRepository.IsSiblingNameTakenAsync(
+                            command.CategoryGuid,
+                            command.Name,
+                            cancellationToken
+                        )
+                )
+                .WithName(nameof(Command.Name))
+                .WithMessage("Another category at this level already has this name");
         }
     }
     #endregion

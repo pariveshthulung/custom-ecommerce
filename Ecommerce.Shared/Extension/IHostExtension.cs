@@ -6,6 +6,11 @@ namespace Ecommerce.Shared.Extension;
 
 public static class IHostExtension
 {
+    /// <summary>
+    /// Runs the database startup work (<paramref name="seeder"/>) with a retry policy for when SQL
+    /// Server is not reachable yet. It does not migrate by itself: the callback decides whether to
+    /// call <c>Database.Migrate()</c> (see <c>EcommerceInfrastructureSettings.EnableMigration</c>).
+    /// </summary>
     public static async Task<IHost> MigrateDbContext<TContext>(
         this IHost host,
         Action<TContext, IServiceProvider> seeder
@@ -37,11 +42,7 @@ public static class IHostExtension
                         );
                     }
                 );
-            retryPolicy.Execute(() =>
-            {
-                context.Database.Migrate();
-                seeder(context, services);
-            });
+            retryPolicy.Execute(() => seeder(context, services));
 
             return host;
         }

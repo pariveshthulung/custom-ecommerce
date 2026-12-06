@@ -45,6 +45,18 @@ public interface IReadonlyCategoryRepository : IReadOnlyRepository<Category>
     );
     Task<bool> HasSubCategoriesAsync(Guid categoryGuid, CancellationToken cancellationToken);
 
+    /// <summary>True when a top-level category (not deleted) already has this name, case ignored.</summary>
+    Task<bool> IsRootNameTakenAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// True when another category under the same parent (not deleted) already has this name, case ignored.
+    /// </summary>
+    Task<bool> IsSiblingNameTakenAsync(
+        Guid categoryGuid,
+        string name,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>True when a product that is not soft-deleted is linked to the category.</summary>
     Task<bool> HasProductsAsync(Guid categoryGuid, CancellationToken cancellationToken);
 

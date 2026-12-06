@@ -1,6 +1,6 @@
 # Implementation plan: catalog, images, variants, admin panel and reports
 
-_Last updated: 2026-12-06. Status: steps 1–3 done, step 4 next._
+_Last updated: 2026-12-06. Status: steps 1–3 done, plus the three pre-step-4 fixes; step 4 next._
 
 This file is the source of truth for the roadmap, so work can continue in a new session. Update the **Status** and **Next Steps** sections whenever a step is finished.
 
@@ -194,6 +194,26 @@ The existing `POST category` and `POST subCategory` routes are unchanged.
 - Deleting a category with subcategories or live products gives 400. A category whose only product is soft-deleted can be deleted; the row gets `IsDeleted = 1` and disappears from the tree.
 - Anonymous writes give 401, and Customer writes or deletes give 403.
 
+### Fixes applied before step 4 (approved by the user on 2026-12-06) ✅
+
+1. **Migrations respect `EnableMigration`.** `IHostExtension.MigrateDbContext` no longer calls `Database.Migrate()` itself; it only runs the callback with the retry policy, and `MigrationsExtension` migrates when the flag is true. Development has `EnableMigration: false`, so **local startup no longer migrates**: use `dotnet ef database update`.
+   - Verified: the API started against a copy one migration behind, served requests, and the copy stayed at the old migration.
+2. **Only a SuperAdmin may create Admin or SuperAdmin accounts.**
+   - `RoleEnum.CanAssign(newRole)` (Domain): SuperAdmin may assign any role, Admin only Sales or Customer, other roles nothing.
+   - The `AddUserCommand` validator is now fail-closed. Before, it was skipped when `UserId` was 0, and Admin could create Admin. An unknown `RoleId` now gives 400 (before, `FromValue` threw and the API returned 500).
+   - `AuthController.AddUser` returns `ToProblemDetail()` when the result fails. Before, it read `response.Data` and returned 500 on Identity errors such as `DuplicateUserName`.
+3. **Category names are unique among siblings** (case ignored).
+   - `Category.AddSubCategory` checks the loaded siblings, which also catches duplicates within one request.
+   - Validators check top-level names (`IsRootNameTakenAsync`) and renames (`IsSiblingNameTakenAsync`).
+   - Migration `20261206153631_UniqueCategoryNames` adds the filtered unique index `(ParentCategoryId, Name) WHERE IsDeleted = 0`, which also covers roots (SQL Server treats NULLs as equal) and lets deleted names be reused. It replaces the plain FK index on `ParentCategoryId`; that is acceptable because categories are only soft-deleted.
+
+**Database:** backup at `/var/opt/mssql/data/EcommerceDb_before_fixes.bak`. The migration was tested up, down and up on a restored copy (the connection string was guarded this time), then applied to `EcommerceDb`. The 3 products, 3 items and 7 users are intact.
+
+**Acceptance (through the API on the copy):** 26 new checks pass.
+- Admin → Admin or SuperAdmin gives 400; Admin → Sales or Customer gives 200; SuperAdmin → Admin or SuperAdmin gives 200; role 99 or 0 gives 400; Sales gives 403; anonymous gives 401.
+- A duplicate root or sibling name gives 400, a duplicate within one request gives 400 and the whole request is rejected, the same name under another parent is allowed, and a deleted name can be reused.
+- The step 3 regression scripts still pass.
+
 ---
 
 ## 4. Remaining steps (with acceptance criteria)
@@ -306,13 +326,12 @@ Reviews, wishlist, coupons, email notifications, abandoned carts, slugs, PDF inv
 
 | Issue | Where | Planned fix |
 |---|---|---|
-| Startup **always** runs `Database.Migrate()`; the `EnableMigration: false` setting is ignored. If SQL Server is down, startup retries for about 6 minutes. | `Ecommerce.Shared/Extension/IHostExtension.cs:42` | Make migrations respect the setting. Needs the user's OK, because it changes startup behavior. |
-| Any Admin can create a SuperAdmin (`add-user` accepts any `RoleId`) | `AuthFeature/Commands/AddUserCommand.cs` | Only a SuperAdmin may create Admin or SuperAdmin accounts. |
+| If SQL Server is down, startup retries for about 6 minutes (the seeder still runs with the retry policy) | `Ecommerce.Shared/Extension/IHostExtension.cs` | Step 9 (health checks) |
+| `UserName` is built as `FirstName + LastName`, so two users with the same name cannot both be created (`DuplicateUserName`, now a 400 on `add-user`) | `AppUser` constructor | **Ask the user:** use the email as the username? That affects login and existing users. |
 | A SKU duplicated **across** products returns 500 (database unique index) instead of 400 | `AddProductItemCommand` / `UpdateProductItemCommand` | Step 5 validator |
 | The seeder creates `superadmin@gmail.com` with the password `superadmin` | `Ecommerce.Infrastructure/Repository/SeederRepository.cs` | Step 9 |
 | Secrets and the `sa` password are in `appsettings.Development.json` | `Ecommerce.Api/appsettings.Development.json` | Step 9 |
 | `GetAllProduct` takes `storeId` from the client | `ProductController.GetAllProduct` | Step 6 |
-| Category names are not unique among siblings (two "T-Shirts" under Clothing are allowed) | `Category.AddSubCategory` / `UpdateCategoryCommand` | Decide with the user. It needs a read-repository check, because siblings are not always loaded. |
 | Check-then-act races: two concurrent duplicate attribute/option adds, or an option deleted while a variant starts using it, hit the unique index or Restrict FK and return 500 instead of 400 | Category commands | Map `DbUpdateException` for unique and FK violations to 400/409 in the middleware (step 9) |
 | Delete endpoints still send 204 when the command result is a failure (all failures today are exceptions, so this does not happen yet) | `CategoryController`, `ProductItemController` | Revisit if handlers start returning `BaseResult.Failure` |
 
@@ -322,7 +341,7 @@ Reviews, wishlist, coupons, email notifications, abandoned carts, slugs, PDF inv
 
 - SQL Server: the Docker container `sqlserver` (`mcr.microsoft.com/azure-sql-edge`) on `localhost:1433`. Docker Desktop must be running. `sqlcmd` is not installed; use a small `Microsoft.Data.SqlClient` script, or `dotnet ef`.
 - Run the API with `dotnet run --project Ecommerce.Api` (http://localhost:5198, Swagger at `/swagger`).
-- Migrations: `dotnet ef migrations add <Name> --project Ecommerce.Infrastructure --startup-project Ecommerce.Api`. The latest applied migration is `20261206151630_CategoryAttributes`.
+- Migrations: `dotnet ef migrations add <Name> --project Ecommerce.Infrastructure --startup-project Ecommerce.Api`. The latest applied migration is `20261206153631_UniqueCategoryNames`. **Startup does not migrate in Development** (`EnableMigration: false`).
 - **Testing a migration on a copy:** the dev connection string is written `Database = EcommerceDb` (spaces around `=`), so a regex such as `Database=` does not match. Build the copy's connection string with `SqlConnectionStringBuilder`, or assert that the new string differs, before running `dotnet ef database update --connection`. Restore the copy with `RESTORE DATABASE … WITH MOVE 'EcommerceDb' TO …, MOVE 'EcommerceDb_log' TO …`.
 - To run the API against a copy, set `ConnectionStrings__EcommerceDbContext` and `ASPNETCORE_URLS=http://localhost:5299`. Startup migrates the copy automatically.
 - Test data in `EcommerceDb`: 3 products (none deleted; the step 2 and 3 tests ran on throwaway copies), 3 product items, 7 users (users 1–2 SuperAdmin, 3–7 Admin; user 7 is in store 10; **no Customer user**), stores 1, 6 and 10, no categories yet.
@@ -332,7 +351,7 @@ Reviews, wishlist, coupons, email notifications, abandoned carts, slugs, PDF inv
 
 ## 7. Next Steps (exact tasks)
 
-1. **Ask the user first:** fix the "always migrates" startup bug? Restrict `add-user` so only a SuperAdmin can create Admin and SuperAdmin accounts? Enforce unique sibling category names?
+1. **Ask the user** whether `AppUser.UserName` should become the email (see known issues). Otherwise start step 4.
 2. **Step 4, Application:** add `Common/Services/IFileStorage.cs` (`SaveAsync(Stream, extension, folder, ct)` returning a key, `DeleteAsync(key, ct)`, `GetPublicUrl(key)`) and an image-content checker (magic bytes for JPEG, PNG and WebP). Read `ProductImage.cs` and `Product`'s image methods (`SetSortOrder`, `SetPrimary`) first.
 3. **Step 4, Infrastructure:** add `Services/LocalFileStorage.cs` and `FileStorageSettings` (root path, base URL, bound from `appsettings.Development.json`), register them in DI, and serve the uploads folder with `UseStaticFiles` in `Program.cs`.
 4. **Step 4, slices:** `UploadProductImagesCommand` (the controller turns `IFormFile` into stream DTOs; at most 10 files of 5 MB each, server-generated names; delete the written files if the save fails), `DeleteProductImageCommand` (delete the file after commit), and `ReorderProductImagesCommand`. Map image keys to URLs in the read models.

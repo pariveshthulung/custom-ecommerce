@@ -11,12 +11,21 @@ public class AddCategoryCommand
     #region Validation
     public class AddProductCommandValidation : AbstractValidator<Command>
     {
-        public AddProductCommandValidation()
+        public AddProductCommandValidation(IReadonlyCategoryRepository readonlyCategoryRepository)
         {
             RuleFor(x => x.Name)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .WithMessage("Name is required")
-                .MaximumLength(Category.NameMaxLength);
+                .MaximumLength(Category.NameMaxLength)
+                .MustAsync(
+                    async (name, cancellationToken) =>
+                        !await readonlyCategoryRepository.IsRootNameTakenAsync(
+                            name,
+                            cancellationToken
+                        )
+                )
+                .WithMessage("A top-level category with this name already exists");
         }
     }
     #endregion

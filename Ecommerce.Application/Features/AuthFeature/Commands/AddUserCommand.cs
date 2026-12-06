@@ -23,23 +23,16 @@ public class AddUserCommand
         )
         {
             RuleFor(x => x.RoleId)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .WithMessage("Role is required")
-                .GreaterThan(0)
-                .WithMessage("Invalid role");
-            RuleFor(x => x)
-                .Must(
-                    (x, cancellationToken) =>
-                    {
-                        int? currentUserRoleId =
-                            currentUserService.UserRole != null
-                                ? Enumeration.FromName<RoleEnum>(currentUserService.UserRole).Id
-                                : null;
-                        return _CheckRegisterPermission(currentUserRoleId, x.RoleId);
-                    }
+                .Must(roleId => FindRole(roleId) is not null)
+                .WithMessage("Role does not exist")
+                // Fail closed: an unknown or missing caller role cannot assign anything.
+                .Must(roleId =>
+                    FindRole(currentUserService.UserRole)?.CanAssign(FindRole(roleId)!) ?? false
                 )
-                .WithMessage("You don't have permission to add new user.")
-                .When(x => x.RoleId > 0 && currentUserService.UserId > 0);
+                .WithMessage("You don't have permission to create a user with this role.");
             RuleFor(x => x.FirstName).NotEmpty().WithMessage("Invalid first name.");
             RuleFor(x => x.LastName).NotEmpty().WithMessage("Invalid last name.");
             RuleFor(x => x.Email)
@@ -61,16 +54,6 @@ public class AddUserCommand
                 )
                 .WithMessage("Email already exist.");
             RuleFor(x => x.Password).NotEmpty().WithMessage("Password is required");
-
-            RuleFor(x => x)
-                .Must(
-                    (x, cancellationToken) =>
-                    {
-                        var role = Enumeration.FromValue<RoleEnum>(x.RoleId);
-                        return role is not null;
-                    }
-                )
-                .WithMessage("Role does not exist");
             RuleFor(x => x.PhoneNo)
                 .NotEmpty()
                 .WithMessage("Phone number is required.")
@@ -78,16 +61,12 @@ public class AddUserCommand
                 .WithMessage("Invalid phone number format.");
         }
 
-        private static bool _CheckRegisterPermission(int? currentUserRole, int newUserRole)
-        {
-            if (currentUserRole is null && newUserRole == RoleEnum.Sales.Id)
-                return true;
-            if (currentUserRole == RoleEnum.SuperAdmin.Id)
-                return true;
-            if (currentUserRole == RoleEnum.Admin.Id && newUserRole != RoleEnum.SuperAdmin.Id)
-                return true;
-            return false;
-        }
+        // Lookups that return null instead of throwing, so bad input is a 400 and not a 500.
+        private static RoleEnum? FindRole(int roleId) =>
+            Enumeration.GetAll<RoleEnum>().FirstOrDefault(role => role.Id == roleId);
+
+        private static RoleEnum? FindRole(string? roleName) =>
+            Enumeration.GetAll<RoleEnum>().FirstOrDefault(role => role.Name == roleName);
     }
     #endregion
 

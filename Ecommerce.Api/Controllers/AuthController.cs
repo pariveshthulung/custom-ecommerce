@@ -107,7 +107,10 @@ public class AuthController(ISender sender, ILogger<AuthController> logger, IMap
         try
         {
             var response = await Sender.Send(addUserDto.ToCommand(), cancellationToken);
-            return Ok(new { userGuid = response.Data.UserGuid });
+            // Identity failures (e.g. DuplicateUserName) come back as a failed result, not an exception.
+            return response.Success
+                ? Ok(new { userGuid = response.Data.UserGuid })
+                : response.ToProblemDetail();
         }
         catch (Exception ex)
         {

@@ -16,7 +16,7 @@ dotnet ef database update      --project Ecommerce.Infrastructure --startup-proj
 ```
 
 - The connection string `ConnectionStrings:EcommerceDbContext`, `EcommerceInfrastructureSettings:*` and `JWT:*` are only in `Ecommerce.Api/appsettings.Development.json`. `appsettings.json` holds only logging settings, so the API has no connection string outside the Development environment. It expects a local SQL Server (`sa` login).
-- On startup, `UseEcommerceMigration()` calls `IHostExtension.MigrateDbContext`, which **always** runs `Database.Migrate()` (with a Polly retry of about 6 minutes if SQL Server is down). The `EcommerceInfrastructureSettings:EnableMigration` flag only adds a second `Migrate()` call, so setting it to false does not stop migrations. When `EnableMigrationSeed` is true, it inserts any missing `Enumeration` rows (`RoleEnum`, `EventType`, `OrderStatusEnum`).
+- On startup, `UseEcommerceMigration()` runs the database startup work through `IHostExtension.MigrateDbContext` (with a Polly retry of about 6 minutes if SQL Server is down). It calls `Database.Migrate()` **only** when `EcommerceInfrastructureSettings:EnableMigration` is true, and that setting is `false` in Development. Apply migrations yourself with `dotnet ef database update`. When `EnableMigrationSeed` is true, startup inserts any missing `Enumeration` rows (`RoleEnum`, `EventType`, `OrderStatusEnum`).
 - The migrations history table is `efcore._EFMigrationsHistory`. Domain tables use the `ecom` schema (`EcommerceDbContext.ECOMMERCE_SCHEMA`).
 - `Ecommerce.Test` is an empty project: it has no test framework packages and no tests yet.
 - Observability: logs always go to OTLP (`builder.Logging.AddOpenTelemetry(... AddOtlpExporter())` in `Program.cs`). The metrics and tracing setup there is commented out.
@@ -51,6 +51,7 @@ The solution follows Clean Architecture / DDD, with CQRS through MediatR. Projec
 
 ### Authorization
 
+- Creating users (`auth/add-user`): `RoleEnum.CanAssign` decides who may create which role. A SuperAdmin may create any role; an Admin may create only Sales and Customer accounts.
 - Use `[Authorize(Policy = AuthorizationPolicies.AdminOnly)]` (SuperAdmin or Admin, from `RoleEnum.AdministrativeRoles`) on catalog, store and user-management writes. Customer endpoints (cart, order, profile) use plain `[Authorize]`, and catalog reads are anonymous.
 - `[DevelopmentOnly]` (in `Ecommerce.Api/Filters`) returns 404 outside Development. The seeder endpoints use it.
 

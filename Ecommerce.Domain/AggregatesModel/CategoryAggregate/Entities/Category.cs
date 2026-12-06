@@ -31,12 +31,22 @@ public class Category : Entity, IAggregateRoot
         return new Category(name, parentCategoryId);
     }
 
+    /// <summary>
+    /// Adds a child category. Names are unique among siblings (case ignored); the caller must have
+    /// loaded <see cref="SubCategories"/> (ICategoryRepository.GetByGuidForUpdateAsync does).
+    /// </summary>
     public Category AddSubCategory(string name)
     {
+        Guard.Against.NullOrWhiteSpace(name);
+        if (_subCategories.Any(x => x.HasName(name)))
+            throw new DomainException($"Category '{Name}' already has a subcategory named '{name.Trim()}'.");
         var subCategory = new Category(name, Id);
         _subCategories.Add(subCategory);
         return subCategory;
     }
+
+    public bool HasName(string name) =>
+        string.Equals(Name, name.Trim(), StringComparison.OrdinalIgnoreCase);
 
     public void Update(string name)
     {

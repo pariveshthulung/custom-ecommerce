@@ -170,6 +170,52 @@ public class ReadonlyCategoryRepository(
         }
     }
 
+    // Comparisons with == use the database collation, which is case-insensitive (CI_AS).
+    public async Task<bool> IsRootNameTakenAsync(string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var trimmedName = name.Trim();
+            return await ecommerceDbContext.Categories.AnyAsync(
+                x => x.ParentCategoryId == null && x.Name == trimmedName,
+                cancellationToken
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error checking category name");
+            throw;
+        }
+    }
+
+    public async Task<bool> IsSiblingNameTakenAsync(
+        Guid categoryGuid,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            var trimmedName = name.Trim();
+            var parentCategoryId = await ecommerceDbContext
+                .Categories.Where(x => x.Guid == categoryGuid)
+                .Select(x => x.ParentCategoryId)
+                .FirstOrDefaultAsync(cancellationToken);
+            return await ecommerceDbContext.Categories.AnyAsync(
+                x =>
+                    x.Guid != categoryGuid
+                    && x.ParentCategoryId == parentCategoryId
+                    && x.Name == trimmedName,
+                cancellationToken
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error checking category name");
+            throw;
+        }
+    }
+
     public async Task<bool> HasProductsAsync(Guid categoryGuid, CancellationToken cancellationToken)
     {
         try

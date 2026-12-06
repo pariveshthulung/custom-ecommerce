@@ -2,9 +2,9 @@ namespace Ecommerce.Domain.AggregatesModel.CartAggregate.Entities;
 
 public class Cart : AuditableEntity, IAggregateRoot
 {
-    public long AppUserId { get; set; }
-    public List<CartItem> _cartItem = [];
-    public IReadOnlyCollection<CartItem> CartItems => _cartItem.AsReadOnly();
+    public long AppUserId { get; private set; }
+    private List<CartItem> _cartItems = [];
+    public IReadOnlyCollection<CartItem> CartItems => _cartItems.AsReadOnly();
 
     public Cart(long appUserId)
     {
@@ -13,9 +13,9 @@ public class Cart : AuditableEntity, IAggregateRoot
 
     public static Cart Create(long AppUserId) => new(AppUserId);
 
-    public void AddCartItem(CartItem cartItem) => _cartItem.Add(cartItem);
+    public void AddCartItem(CartItem cartItem) => _cartItems.Add(cartItem);
 
-    public void ClearCart() => _cartItem.Clear();
+    public void ClearCart() => _cartItems.Clear();
 
-    public void RemoveCartItem(CartItem cartItem) => _cartItem.Remove(cartItem);
+    public void RemoveCartItem(CartItem cartItem) => _cartItems.Remove(cartItem);
 }

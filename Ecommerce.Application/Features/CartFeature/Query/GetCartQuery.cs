@@ -3,7 +3,7 @@ namespace Ecommerce.Application.Features.CartFeature.Query;
 public static class GetCartQuery
 {
     #region  Query
-    public record Query(Guid CartGuid) : IQuery<BaseResult<CartDto>>;
+    public record Query() : IQuery<BaseResult<CartDto>>;
     #endregion
 
     #region Handler

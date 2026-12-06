@@ -21,18 +21,31 @@ public class ProductRepository(
         }
     }
 
-    public void Delete(Product product)
+    public async Task<Product?> GetByGuidForUpdateAsync(
+        Guid productGuid,
+        CancellationToken cancellationToken
+    )
     {
         try
         {
-            ecommerceDbContext.Remove(product);
+            return await WithAggregateChildren(ecommerceDbContext.Products.AsTracking())
+                .FirstOrDefaultAsync(x => x.Guid == productGuid, cancellationToken);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error removing product");
+            logger.LogError(ex, "Error fetching product for update");
             throw;
         }
     }
+
+    // Split query: images x variants x options would otherwise multiply rows.
+    private static IQueryable<Product> WithAggregateChildren(IQueryable<Product> products) =>
+        products
+            .Include(x => x.ProductImages)
+            .Include(x => x.ProductCategories)
+            .Include(x => x.ProductItems)
+            .ThenInclude(x => x.ProductConfirms)
+            .AsSplitQuery();
 
     public async Task<IEnumerable<Product>> GetAllAsync(
         long storeid,
@@ -41,9 +54,7 @@ public class ProductRepository(
     {
         try
         {
-            return await ecommerceDbContext
-                .Products.Include(x => x.ProductImages)
-                .Include(x => x.ProductItems)
+            return await WithAggregateChildren(ecommerceDbContext.Products)
                 .Where(x => x.StoreId == storeid)
                 .ToListAsync(cancellationToken);
         }
@@ -61,9 +72,7 @@ public class ProductRepository(
     {
         try
         {
-            return await ecommerceDbContext
-                .Products.Include(x => x.ProductImages)
-                .Include(x => x.ProductItems)
+            return await WithAggregateChildren(ecommerceDbContext.Products)
                 .Where(x => x.Guid == productGuid)
                 .FirstOrDefaultAsync(cancellationToken);
         }
@@ -93,7 +102,7 @@ public class ReadonlyProductRepository(
     EcommerceDbContext ecommerceDbContext
 ) : IReadonlyProductRepository
 {
-    public async Task<bool> ExistAsync(int id, CancellationToken cancellationToken)
+    public async Task<bool> ExistAsync(long id, CancellationToken cancellationToken)
     {
         try
         {

@@ -68,10 +68,10 @@ public class CartRepository(ILogger<CartRepository> logger, EcommerceDbContext e
     {
         try
         {
-            return await ecommerceDbContext.Carts.FirstOrDefaultAsync(
-                x => x.AppUserId == userId,
-                cancellationToken
-            );
+            return await ecommerceDbContext
+                .Carts.Include(x => x.CartItems)
+                .AsTracking()
+                .FirstOrDefaultAsync(x => x.AppUserId == userId, cancellationToken);
         }
         catch (Exception ex)
         {

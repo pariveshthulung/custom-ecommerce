@@ -8,7 +8,9 @@ public class InvarientEntityConfiguration : IEntityTypeConfiguration<Invarient>
             nameof(Invarient).Pluralize().Pascalize(),
             EcommerceDbContext.ECOMMERCE_SCHEMA
         );
-        builder.Property(e => e.Name).IsRequired().HasMaxLength(255);
+        builder.Property(e => e.Name).IsRequired().HasMaxLength(Invarient.NameMaxLength);
+        // Backs Category.AddInvarient: the default SQL Server collation is case-insensitive, like the domain check.
+        builder.HasIndex(e => new { e.CategoryId, e.Name }).IsUnique();
         builder
             .HasMany(e => e.InvarientOptions)
             .WithOne()

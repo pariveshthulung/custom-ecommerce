@@ -36,7 +36,7 @@ public class AppUser : IdentityUser<long>, IAggregateRoot, IHasDomainEvents
 
     private AppUser() { }
 
-    private AppUser(
+    public AppUser(
         string firstName,
         string lastName,
         string email,
@@ -54,6 +54,7 @@ public class AppUser : IdentityUser<long>, IAggregateRoot, IHasDomainEvents
         UserName = firstName + lastName;
         StoreId = storeId;
         UserGuid = Guid.NewGuid();
+        IsActive = true;
         // add domain event
         AddDomainEvent(
             new AppUserRegisteredEvent(
@@ -65,16 +66,6 @@ public class AppUser : IdentityUser<long>, IAggregateRoot, IHasDomainEvents
             )
         );
     }
-
-    public static AppUser Create(
-        string firstName,
-        string lastName,
-        string email,
-        string phoneNo,
-        int roleId,
-        long? userId,
-        long? storeId
-    ) => new(firstName, lastName, email, phoneNo, roleId, userId, storeId);
 
     public void UpdateStoreId(long storeId) => StoreId = storeId;
 }

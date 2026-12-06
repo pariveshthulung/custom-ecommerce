@@ -89,6 +89,26 @@ public class AppUserReadonlyRepository(
     EcommerceDbContext ecommerceDbContext
 ) : IAppUserReadonlyRepository
 {
+    public async Task<bool> ExistAsync(
+        string email,
+        long storeId,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await ecommerceDbContext.AppUsers.AnyAsync(
+                u => u.Email == email && u.StoreId == storeId,
+                cancellationToken
+            );
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error checking user");
+            throw;
+        }
+    }
+
     public async Task<bool> ExistAsync(string email, CancellationToken cancellationToken)
     {
         try

@@ -9,7 +9,7 @@ public class CartEntityConfiguration : IEntityTypeConfiguration<Cart>
             EcommerceDbContext.ECOMMERCE_SCHEMA
         );
         builder
-            .HasMany(e => e.CartItems)
+            .HasMany(x => x.CartItems)
             .WithOne()
             .HasForeignKey(e => e.CartId)
             .OnDelete(DeleteBehavior.Cascade);

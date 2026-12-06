@@ -19,7 +19,7 @@ public class AppUserRegisteredEventHandler(
         await cartRepository.AddAsync(Cart.Create(user.Id), cancellationToken);
         var description = $"User added : User with {Notification.NewUserEmail} has been added";
         var eventLog = new EventLog(
-            EventType.ProductAdded,
+            EventType.ProductAdded.Id,
             description,
             Notification.AppUserId,
             Notification.StoreId

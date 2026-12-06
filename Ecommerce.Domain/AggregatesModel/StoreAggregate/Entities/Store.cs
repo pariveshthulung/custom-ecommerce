@@ -2,39 +2,32 @@ using Ecommerce.Domain.AggregatesModel.StoreAggregate.Events;
 
 namespace Ecommerce.Domain.AggregatesModel.StoreAggregate.Entities;
 
-public class Store : AuditableEntity, IAggregateRoot
+public class Store : AuditableEntity, IAggregateRoot, IHasDomainEvents
 {
     public int MaxUser { get; private set; }
     public string StoreName { get; set; } = default!;
 
-    // private List<long> _productsId = [];
-    // public IReadOnlyCollection<long> ProductsId => _productsId.AsReadOnly();
-    private List<long> _administratorsId = [];
-    public IReadOnlyCollection<long> AdministratorsId => _administratorsId.AsReadOnly();
+    private List<long> _usersIds = [];
+    public IReadOnlyCollection<long> UsersIds => _usersIds.AsReadOnly();
+    public new long? AddedBy { get; set; }
+    public new DateTime? AddedOn { get; set; }
 
     private Store() { }
 
-    private Store(string storeName, long appuserId)
+    public Store(string storeName, long userId)
     {
+        StoreName = Guard.Against.NullOrWhiteSpace(storeName);
         MaxUser = 3;
-        StoreName = storeName;
-        AddDomainEvent(new StoreCreatedEvent(appuserId, this.Guid));
+        IsActive = true;
+        _usersIds.Add(userId);
+        AddDomainEvent(new StoreCreatedEvent(userId, this.Guid));
     }
 
-    public static Store Create(string storeName, long appuserId)
+    public void AddUser(long userId)
     {
-        return new Store(storeName, appuserId);
+        if (!_usersIds.Contains(userId))
+            _usersIds.Add(userId);
     }
-
-    public void AddAdminstrator(long administratorId)
-    {
-        _administratorsId.Add(administratorId);
-    }
-
-    // public void AddProduct(long productId)
-    // {
-    //     _productsId.Add(productId);
-    // }
 
     public void Update(string storeName, long appUserId, string userEmail)
     {

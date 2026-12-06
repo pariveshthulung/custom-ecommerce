@@ -1,5 +1,4 @@
 using Ecommerce.Infrastructure.EntityConfiguration.Enumerations;
-using Ecommerce.Shared.Extension;
 using Microsoft.AspNetCore.Identity;
 using static Ecommerce.Shared.DomainDesign.Abstraction.Entity;
 
@@ -40,8 +39,10 @@ public class EcommerceDbContext : IdentityDbContext<AppUser, IdentityRole<long>,
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderItem> OrderItems { get; set; }
     public DbSet<ProductConfirm> ProductConfirms { get; set; }
+    public DbSet<ProductCategory> ProductCategories { get; set; }
     public DbSet<Store> Stores { get; set; }
     public DbSet<RoleEnum> RoleEnums { get; set; }
+    public DbSet<OrderStatusEnum> OrderStatusEnums { get; set; }
     public DbSet<EventType> EventTypes { get; set; }
     public DbSet<EventLog> EventLogs { get; set; }
     public DbSet<OutBoxMessage> OutBoxMessages { get; set; }
@@ -60,45 +61,73 @@ public class EcommerceDbContext : IdentityDbContext<AppUser, IdentityRole<long>,
             .ApplyConfiguration(new OrderItemEntityConfiguration())
             .ApplyConfiguration(new ProductConfirmEntityConfiguration())
             .ApplyConfiguration(new ProductEntityConfiguration())
+            .ApplyConfiguration(new ProductCategoryEntityConfiguration())
             .ApplyConfiguration(new ProductImageEntityConfiguration())
             .ApplyConfiguration(new StoreEntityConfiguration())
             .ApplyConfiguration(new ProductItemEntityConfiguration())
             .ApplyConfiguration(new RoleEnumEntityConfiguration())
             .ApplyConfiguration(new EventLogEntityConfiguration())
+            .ApplyConfiguration(new OrderStatusEnumEntityConfiguration())
             .ApplyConfiguration(new EventTypeEntityConfiguration());
     }
 
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)
     {
-        try
+        var strategy = Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
         {
-            var currentUserId = currentUserService.UserId;
-            foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
+            await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+            try
             {
-                switch (entry.State)
+                var currentUserId = currentUserService.UserId;
+                foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
                 {
-                    case EntityState.Added:
-                        entry.Entity.AddedBy =
-                            entry.Entity.AddedBy <= 0 ? currentUserId : entry.Entity.AddedBy;
-                        entry.Entity.AddedOn = DateTime.UtcNow;
-                        break;
-                    case EntityState.Modified:
-                        entry.Entity.UpdatedBy =
-                            currentUserId <= 0 ? entry.Entity.UpdatedBy : currentUserId;
-                        entry.Entity.UpdatedOn = DateTime.UtcNow;
-                        break;
+                    switch (entry.State)
+                    {
+                        case EntityState.Added:
+                            entry.Entity.AddedBy =
+                                entry.Entity.AddedBy <= 0 ? currentUserId : entry.Entity.AddedBy;
+                            entry.Entity.AddedOn = DateTime.UtcNow;
+                            break;
+                        case EntityState.Modified:
+                            entry.Entity.UpdatedBy =
+                                currentUserId <= 0 ? entry.Entity.UpdatedBy : currentUserId;
+                            entry.Entity.UpdatedOn = DateTime.UtcNow;
+                            break;
+                    }
                 }
+
+                // var domainEntities = ChangeTracker
+                //     .Entries<IHasDomainEvents>()
+                //     .Where(e => e.Entity.DomainEvent != null && e.Entity.DomainEvent.Any());
+                // var domainEvents = domainEntities.SelectMany(e => e.Entity.DomainEvent);
+
+                var domainEvents = ChangeTracker
+                    .Entries<IHasDomainEvents>()
+                    .Where(e => e.Entity.DomainEvent != null)
+                    .SelectMany(e => e.Entity.DomainEvent!)
+                    .ToList();
+
+                await base.SaveChangesAsync(cancellationToken);
+
+                foreach (var domainEvent in domainEvents)
+                {
+                    await mediator.Publish(domainEvent, cancellationToken);
+                }
+
+                await base.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
+                return true;
             }
-            _EnsureEnumerationUnchanged();
-            await base.SaveChangesAsync(cancellationToken);
-            // await mediator.DispatchDomainEventAsync(this);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, ex.Message);
-            throw;
-        }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                logger.LogError(ex, ex.Message);
+                throw;
+            }
+        });
     }
 
     private void _EnsureEnumerationUnchanged()

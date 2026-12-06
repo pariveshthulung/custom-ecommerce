@@ -22,7 +22,7 @@ public class StoreCreatedEventHandler(
             var description =
                 $"Store create: User with Id {Notification.AppUserId} created store with id {Notification.StoreGuid}";
             var eventLog = new EventLog(
-                EventType.StoreCreated,
+                EventType.StoreCreated.Id,
                 description,
                 Notification.AppUserId,
                 store?.Id

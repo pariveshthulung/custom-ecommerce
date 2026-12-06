@@ -10,7 +10,6 @@ public static class RegisterCommand
         public string Email { get; set; } = default!;
         public string PhoneNo { get; set; } = default!;
         public string Password { get; set; } = default!;
-        public int RoleId { get; set; }
     }
     #endregion
 
@@ -19,27 +18,9 @@ public static class RegisterCommand
     {
         public RegisterCommandValidator(
             IAppUserReadonlyRepository appUserReadonlyRepository,
-            ICurrentUserService userService
+            ICurrentUserService currentUserService
         )
         {
-            RuleFor(x => x.RoleId)
-                .NotEmpty()
-                .WithMessage("Role is required")
-                .GreaterThan(0)
-                .WithMessage("Invalid role");
-            RuleFor(x => x)
-                .Must(
-                    (x, cancellationToken) =>
-                    {
-                        int? currentUserRoleId =
-                            userService.UserRole != null
-                                ? Enumeration.FromName<RoleEnum>(userService.UserRole).Id
-                                : null;
-                        return _CheckRegisterPermission(currentUserRoleId, x.RoleId);
-                    }
-                )
-                .WithMessage("You don't have permission to add new user.")
-                .When(x => x.RoleId > 0);
             RuleFor(x => x.FirstName).NotEmpty().WithMessage("Invalid first name.");
             RuleFor(x => x.LastName).NotEmpty().WithMessage("Invalid last name.");
             RuleFor(x => x.Email)
@@ -59,32 +40,11 @@ public static class RegisterCommand
                 )
                 .WithMessage("Email already exist.");
             RuleFor(x => x.Password).NotEmpty().WithMessage("Password is required");
-
-            RuleFor(x => x)
-                .Must(
-                    (x, cancellationToken) =>
-                    {
-                        var role = Enumeration.FromValue<RoleEnum>(x.RoleId);
-                        return role is not null;
-                    }
-                )
-                .WithMessage("Role does not exist");
             RuleFor(x => x.PhoneNo)
                 .NotEmpty()
                 .WithMessage("Phone number is required.")
                 .Matches(@"^\+?[1-9]\d{1,14}$")
                 .WithMessage("Invalid phone number format.");
-        }
-
-        private static bool _CheckRegisterPermission(int? currentUserRole, int newUserRole)
-        {
-            if (currentUserRole is null && newUserRole == RoleEnum.Sales.Id)
-                return true;
-            if (currentUserRole == RoleEnum.SuperAdmin.Id)
-                return true;
-            if (currentUserRole == RoleEnum.Admin.Id && newUserRole != RoleEnum.SuperAdmin.Id)
-                return true;
-            return false;
         }
     }
     #endregion
@@ -92,7 +52,6 @@ public static class RegisterCommand
     #region  Handler
     public class RegisterCommandHandler(
         ILogger<RegisterCommandHandler> logger,
-        ICurrentUserService currentUserService,
         UserManager<AppUser> userManager
     ) : ICommandHandler<Command, BaseResult<Response>>
     {
@@ -103,15 +62,14 @@ public static class RegisterCommand
         {
             try
             {
-                var currentUser = await currentUserService.GetCurrentUserAsync();
-                var appUser = AppUser.Create(
+                var appUser = new AppUser(
                     request.FirstName,
                     request.LastName,
                     request.Email,
                     request.PhoneNo,
-                    request.RoleId,
-                    currentUser?.Id,
-                    currentUser?.StoreId
+                    RoleEnum.Admin.Id,
+                    null,
+                    null
                 );
 
                 var validationResult = await userManager.CreateAsync(appUser, request.Password);

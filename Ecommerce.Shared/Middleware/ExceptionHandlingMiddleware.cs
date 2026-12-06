@@ -1,3 +1,4 @@
+using Ecommerce.Shared.DomainDesign.Abstraction;
 using Ecommerce.Shared.Extension;
 
 namespace Ecommerce.Shared.Middleware;
@@ -30,6 +31,31 @@ public class ExceptionHandlingMiddleware
                 validationException.Message
             );
             var problemDetails = validationException.ToProblemDetail();
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(problemDetails);
+        }
+        catch (DomainException domainException)
+        {
+            _logger.LogWarning(
+                domainException,
+                "Business rule violated: {message}",
+                domainException.Message
+            );
+            var problemDetails = new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Business rule violated",
+                Type = "https://httpstatuses.com/400",
+                Extensions =
+                {
+                    ["errors"] = new
+                    {
+                        fieldName = "BusinessRule",
+                        descriptions = domainException.Message
+                    }
+                }
+            };
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsJsonAsync(problemDetails);

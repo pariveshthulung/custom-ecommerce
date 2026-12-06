@@ -15,19 +15,18 @@ public static class DependencyExtension
         //     options.UseSqlServer(configuration.GetConnectionString("EcommerceDbContext"))
         // );
 
-        services.AddSingleton<ConvertDomainEventIntoOutboxMessageInterceptor>();
+        // services.AddSingleton<ConvertDomainEventIntoOutboxMessageInterceptor>();
 
         services.AddDbContext<EcommerceDbContext>(
             (sp, options) =>
             {
-                var interceptor = sp.GetService<ConvertDomainEventIntoOutboxMessageInterceptor>();
-                options
-                    .BuildReadOptimizedDbContext(
-                        environment,
-                        configuration.GetConnectionString("EcommerceDbContext")!,
-                        typeof(DependencyExtension).Assembly.GetName().Name!
-                    )
-                    .AddInterceptors(interceptor!);
+                // var interceptor = sp.GetService<ConvertDomainEventIntoOutboxMessageInterceptor>();
+                options.BuildReadOptimizedDbContext(
+                    environment,
+                    configuration.GetConnectionString("EcommerceDbContext")!,
+                    typeof(DependencyExtension).Assembly.GetName().Name!
+                );
+                // .AddInterceptors(interceptor!);
             }
         );
         services.AddScoped<IDbConnection>(sp => new SqlConnection(
@@ -38,10 +37,10 @@ public static class DependencyExtension
         services
             .AddScoped<ICartRepository, CartRepository>()
             .AddScoped<ICategoryRepository, CategoryRepository>()
+            .AddScoped<IReadonlyCategoryRepository, ReadonlyCategoryRepository>()
             .AddScoped<IAppUserRepository, AppUserRepository>()
             .AddScoped<IAppUserReadonlyRepository, AppUserReadonlyRepository>()
             .AddScoped<IOrderRepository, OrderRepository>()
-            .AddScoped<IProductConfirmRepository, ProductConfirmRepository>()
             .AddScoped<IProductRepository, ProductRepository>()
             .AddScoped<IStoreRepository, StoreRepository>()
             .AddScoped<ITokenService, TokenService>()

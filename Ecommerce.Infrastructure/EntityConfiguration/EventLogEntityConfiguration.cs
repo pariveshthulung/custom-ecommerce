@@ -10,13 +10,8 @@ public class EventLogEntityConfiguration : IEntityTypeConfiguration<EventLog>
         );
         builder.Property(x => x.Description).IsRequired().HasMaxLength(255);
         builder
-            .Property<int>("EventTypeId") // defining shadow property
+            .Property(x => x.EventTypeId) // defining shadow property
             .IsRequired();
-        builder
-            .HasOne(x => x.EventType)
-            .WithMany()
-            .HasForeignKey("EventTypeId")
-            .OnDelete(DeleteBehavior.NoAction);
 
         builder
             .HasOne<AppUser>()

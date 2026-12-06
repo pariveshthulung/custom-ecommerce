@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "skills": {
+    "architecture-advisor": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/architecture-advisor/SKILL.md",
+      "computedHash": "969fcfa4ef6387e20fb8f7d93a08cfe28947c1f5301d6d22bdbf7a8890055c94"
+    },
+    "authentication": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/authentication/SKILL.md",
+      "computedHash": "c972c0d5099996320aeff1b6f950b25820082883d28fb41e7501be3304183821"
+    },
+    "dependency-injection": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/dependency-injection/SKILL.md",
+      "computedHash": "587b0c1d046ecab93f936c5e92121cc5387136587de5ce255358c5f8645b34de"
+    },
+    "ef-core": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/ef-core/SKILL.md",
+      "computedHash": "8e0ba11a2efa378303b6777d3249dc4159dd30cc7225bcd7194c99b1f8580aea"
+    },
+    "error-handling": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/error-handling/SKILL.md",
+      "computedHash": "63bd202b0344409784e9ba59ebaaacab4a2dc94c34214ef9255858ff6c09464c"
+    },
+    "minimal-api": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/minimal-api/SKILL.md",
+      "computedHash": "5270d045b3c2d63f18704e4d1b566d9d45cdd45ff12057a09733d710a75a2b18"
+    },
+    "resource-authorization": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/resource-authorization/SKILL.md",
+      "computedHash": "1c0b3f7b761288f86a049438a908e9c63dee63c9da1b41b20b01c466cde6994d"
+    },
+    "tdd": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/tdd/SKILL.md",
+      "computedHash": "dd1053a17b46c6cd14046f81ae69e31503fe4d8f2d9e5aceb093b7ff8bf46b70"
+    },
+    "testing": {
+      "source": "codewithmukesh/dotnet-agent-kit",
+      "sourceType": "github",
+      "skillPath": "skills/testing/SKILL.md",
+      "computedHash": "dfda954f968f69f00f0b12c231b478e48c8a6748f61b80aee7aaba4784629dd4"
+    }
+  }
+}

@@ -16,6 +16,8 @@ public record ProductDto : ProductDtoBase, IMapTo<AddProductCommand.Command>;
 
 public record ProductResponseDto : IMapFrom<ProductModel>
 {
+    public long Id { get; set; }
+    public Guid Guid { get; set; }
     public string Name { get; set; } = default!;
     public string Description { get; set; } = default!;
     public long StoreId { get; set; }

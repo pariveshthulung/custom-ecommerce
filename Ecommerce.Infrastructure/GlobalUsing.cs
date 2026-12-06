@@ -14,7 +14,6 @@ global using Ecommerce.Domain.AggregatesModel.EventAggregate.Enumerations;
 global using Ecommerce.Domain.AggregatesModel.OrderAggregate.Entities;
 global using Ecommerce.Domain.AggregatesModel.OutBox;
 global using Ecommerce.Domain.AggregatesModel.ProductAggregate.Entities;
-global using Ecommerce.Domain.AggregatesModel.ProductConfirmAggregate.Entities;
 global using Ecommerce.Domain.AggregatesModel.StoreAggregate.Entities;
 global using Ecommerce.Domain.Enumerations;
 global using Ecommerce.Infrastructure.Backgrounds;

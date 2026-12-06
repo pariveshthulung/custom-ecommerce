@@ -12,5 +12,10 @@ public class OrderEntityConfiguration : IEntityTypeConfiguration<Order>
             .WithOne()
             .HasForeignKey(e => e.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .HasOne<OrderStatusEnum>()
+            .WithMany()
+            .HasForeignKey(e => e.OrderStatusId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

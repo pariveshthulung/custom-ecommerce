@@ -1,5 +1,4 @@
 using Ecommerce.Shared.Application.Behaviours;
-using FluentValidation.AspNetCore;
 
 namespace Ecommerce.Api.DependencyResolution;
 
@@ -14,7 +13,7 @@ public static class DependencyExtension
         services.AddControllersWithViews();
         services.AddEcommerceApplication();
         services.AddEcommerceInfrastructure(environment, configuration);
-        services.AddQuartz(); // for background services
+        // services.AddQuartz(); // for background services
 
         // services
         //     .AddApiVersioning(options =>
@@ -45,7 +44,8 @@ public static class DependencyExtension
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()) //try
         );
         services.AddAutoMapper(assembly);
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        // ValidationBehavior is registered once, in AddEcommerceApplication.
+        services.AddEcommerceAuthorization();
 
         return services;
     }

@@ -72,6 +72,7 @@ public class ProductItemController(
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpPost("product/{productGuid:guid}/product-item")]
     [SwaggerOperation(
         Summary = "Add new product item",
@@ -104,6 +105,7 @@ public class ProductItemController(
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpPut("product/{productGuid:guid}/product-item/{productItemGuid:guid}")]
     [SwaggerOperation(
         Summary = "update product item",
@@ -138,6 +140,7 @@ public class ProductItemController(
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpDelete("product/{productGuid:guid}/product-item/{productItemGuid:guid}")]
     [SwaggerOperation(
         Summary = "Delete product item",

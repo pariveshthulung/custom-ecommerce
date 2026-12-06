@@ -12,6 +12,7 @@ public interface IAppUserRepository : IRepository<AppUser>
 
 public interface IAppUserReadonlyRepository : IReadOnlyRepository<AppUser>
 {
+    Task<bool> ExistAsync(string email, long storeId, CancellationToken cancellationToken);
     Task<bool> ExistAsync(string email, CancellationToken cancellationToken);
     Task<bool> StoreExistAsync(long appUserId, CancellationToken cancellationToken);
 }

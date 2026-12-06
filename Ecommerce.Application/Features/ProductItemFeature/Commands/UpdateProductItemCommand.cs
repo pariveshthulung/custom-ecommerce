@@ -7,12 +7,36 @@ public static class UpdateProductItemCommand
     {
         public Guid ProductGuid { get; set; }
         public Guid ProductItemGuid { get; set; }
-        public string Image { get; set; } = default!;
+        public string? Image { get; set; }
         public string SKU { get; set; } = default!;
         public int Quantity { get; set; }
         public decimal Price { get; set; }
     }
     #endregion
+
+    #region Validator
+    public sealed class Validator : AbstractValidator<Command>
+    {
+        public Validator(IReadonlyProductRepository readonlyProductRepository)
+        {
+            RuleFor(x => x.SKU).NotEmpty().WithMessage("Sku is required");
+            RuleFor(x => x.Quantity).GreaterThanOrEqualTo(0).WithMessage("Invalid quantity");
+            RuleFor(x => x.Price).GreaterThan(0).WithMessage("Invalid price");
+            RuleFor(x => x)
+                .MustAsync(
+                    (command, cancellationToken) =>
+                        readonlyProductRepository.ExistAsync(
+                            command.ProductGuid,
+                            command.ProductItemGuid,
+                            cancellationToken
+                        )
+                )
+                .WithName(nameof(Command.ProductItemGuid))
+                .WithMessage("Product item does not exist");
+        }
+    }
+    #endregion
+
     #region  Handler
     public class CommandHandler(IProductRepository productRepository)
         : ICommandHandler<Command, BaseResult<Response>>
@@ -26,10 +50,9 @@ public static class UpdateProductItemCommand
                 request.ProductGuid,
                 cancellationToken
             );
-            var productItem = product.ProductItems.FirstOrDefault(x =>
-                x.Guid == request.ProductItemGuid
-            );
-            productItem?.UpdateProductItem(
+            var productItem = product!.ProductItems.First(x => x.Guid == request.ProductItemGuid);
+            product.UpdateProductItem(
+                productItem,
                 request.Image,
                 request.SKU,
                 request.Quantity,
@@ -37,10 +60,11 @@ public static class UpdateProductItemCommand
             );
             productRepository.Update(product);
             await productRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
-            return BaseResult<Response>.Ok(new Response(productItem!.Guid));
+            return BaseResult<Response>.Ok(new Response(productItem.Guid));
         }
     }
     #endregion
+
     #region Response
     public record Response(Guid ProductItemGuid);
     #endregion

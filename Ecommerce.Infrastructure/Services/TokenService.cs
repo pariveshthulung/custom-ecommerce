@@ -13,9 +13,11 @@ public class TokenService(ILogger<TokenService> logger, IConfiguration configura
             var credential = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature);
             var Claims = new List<Claim>
             {
-                new(ClaimTypes.Email, user.Email ?? ""),
                 new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new("StoreId", user.StoreId.ToString() ?? ""),
+                new("UserGuid", user.UserGuid.ToString() ?? ""),
+                new(ClaimTypes.Name, user.FullName ?? ""),
+                new(ClaimTypes.Email, user.Email ?? ""),
+                new("RoleId", user.RoleId.ToString() ?? ""),
                 new(ClaimTypes.Role, Enumeration.FromValue<RoleEnum>(user.RoleId).Name),
             };
             var tokenDiscriptor = new SecurityTokenDescriptor

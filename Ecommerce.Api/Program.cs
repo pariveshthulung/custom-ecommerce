@@ -4,9 +4,14 @@ using Ecommerce.Shared.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(option =>
 {
@@ -47,6 +52,29 @@ builder
     .Services.AddEcommerce(builder.Environment, builder.Configuration)
     .AddMediatR(_ => _.RegisterServicesFromAssemblies(assembly))
     .AddAutoMapper(assembly);
+
+// builder
+//     .Services.AddOpenTelemetry()
+//     .ConfigureResource(resources => resources.AddService("Ecommerce"))
+//     .WithMetrics(metrices =>
+//     {
+//         metrices.AddAspNetCoreInstrumentation();
+//         metrices.AddHttpClientInstrumentation();
+
+//         metrices.AddOtlpExporter();
+//         metrices.AddConsoleExporter();
+//     })
+//     .WithTracing(tracing =>
+//     {
+//         tracing.AddSource("MyApp.PaymentService");
+//         tracing.AddAspNetCoreInstrumentation();
+//         tracing.AddHttpClientInstrumentation();
+//         tracing.AddEntityFrameworkCoreInstrumentation();
+//         tracing.AddOtlpExporter();
+//         tracing.AddConsoleExporter();
+//     });
+
+builder.Logging.AddOpenTelemetry(logging => logging.AddOtlpExporter());
 
 builder
     .Services.AddAuthentication(options =>
@@ -94,9 +122,9 @@ if (app.Environment.IsDevelopment())
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
-app.MapControllers();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapControllers();
 
 app.Run();

@@ -2,6 +2,9 @@ namespace Ecommerce.Infrastructure.EntityConfiguration;
 
 public class ProductEntityConfiguration : IEntityTypeConfiguration<Product>
 {
+    public const int NameMaxLength = 200;
+    public const int DescriptionMaxLength = 4000;
+
     public void Configure(EntityTypeBuilder<Product> builder)
     {
         builder.ToTable(
@@ -9,8 +12,13 @@ public class ProductEntityConfiguration : IEntityTypeConfiguration<Product>
             EcommerceDbContext.ECOMMERCE_SCHEMA
         );
         builder.Property(bt => bt.IsActive).HasDefaultValue(true);
-        builder.Property(bt => bt.Name).IsRequired().HasMaxLength(200);
-        builder.Property(bt => bt.Description).IsRequired().HasMaxLength(255);
+        builder.Property(bt => bt.Name).IsRequired().HasMaxLength(NameMaxLength);
+        builder.Property(bt => bt.Description).IsRequired().HasMaxLength(DescriptionMaxLength);
+
+        // Soft-deleted products are hidden from every query; use IgnoreQueryFilters() to see them.
+        builder.HasQueryFilter(bt => !bt.IsDeleted);
+        builder.HasIndex(bt => new { bt.StoreId, bt.IsActive, bt.IsDeleted });
+
         builder
             .HasMany(bt => bt.ProductImages)
             .WithOne()
@@ -22,10 +30,11 @@ public class ProductEntityConfiguration : IEntityTypeConfiguration<Product>
             .HasForeignKey(bt => bt.ProductId)
             .OnDelete(DeleteBehavior.Cascade);
         builder
-            .Property(c => c.CategoriesId)
-            .HasConversion(
-                v => string.Join(",", v), // Convert List<long> to a comma-separated string for storage
-                v => v.Split(",", StringSplitOptions.RemoveEmptyEntries).Select(long.Parse).ToList() // Convert string back to List<long>
-            );
+            .HasMany(bt => bt.ProductCategories)
+            .WithOne()
+            .HasForeignKey(bt => bt.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Ignore(bt => bt.CategoryIds);
     }
 }

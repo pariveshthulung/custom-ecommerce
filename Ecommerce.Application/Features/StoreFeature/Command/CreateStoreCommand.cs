@@ -11,17 +11,17 @@ public static class CreateStoreCommand
         public CreateStoreCommandValidator(IAppUserReadonlyRepository appUserReadonlyRepository)
         {
             RuleFor(x => x.StoreName).NotEmpty().WithMessage("Invalid store name");
-            RuleFor(x => x.AppUserId)
-                .MustAsync(
-                    async (id, cancellationToken) =>
-                    {
-                        return !await appUserReadonlyRepository.StoreExistAsync(
-                            id,
-                            cancellationToken
-                        );
-                    }
-                )
-                .WithMessage("User can have have one store.");
+            // RuleFor(x => x.AppUserId)
+            //     .MustAsync(
+            //         async (id, cancellationToken) =>
+            //         {
+            //             return !await appUserReadonlyRepository.StoreExistAsync(
+            //                 id,
+            //                 cancellationToken
+            //             );
+            //         }
+            //     )
+            //     .WithMessage("User can have only one store.");
         }
     }
     #endregion
@@ -37,8 +37,7 @@ public static class CreateStoreCommand
         {
             try
             {
-                var store = Store.Create(request.StoreName, request.AppUserId);
-                store.AddAdminstrator(request.AppUserId);
+                var store = new Store(request.StoreName, request.AppUserId);
                 await storeRepository.AddAsync(store, cancellationToken);
                 await storeRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
                 return BaseResult<Response>.Ok(new Response(store.Guid));

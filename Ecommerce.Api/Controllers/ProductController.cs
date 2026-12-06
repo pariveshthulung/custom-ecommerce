@@ -9,6 +9,7 @@ public class ProductController(IMapper mapper, ISender sender, ILogger<ProductCo
 {
     private const string _swaggerOperationTag = "Product";
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpPost("product")]
     [SwaggerOperation(
         Summary = "Add new product",
@@ -102,6 +103,7 @@ public class ProductController(IMapper mapper, ISender sender, ILogger<ProductCo
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpPut("product/{productGuid:guid}")]
     [SwaggerOperation(
         Summary = "update product",
@@ -134,6 +136,7 @@ public class ProductController(IMapper mapper, ISender sender, ILogger<ProductCo
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpDelete("product/{productGuid:guid}")]
     [SwaggerOperation(
         Summary = "update product",

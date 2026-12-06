@@ -8,7 +8,9 @@ public class CategoryEntityConfiguration : IEntityTypeConfiguration<Category>
             nameof(Category).Pluralize().Pascalize(),
             EcommerceDbContext.ECOMMERCE_SCHEMA
         );
-        builder.Property(e => e.Name).IsRequired().HasMaxLength(255);
+        builder.Property(e => e.Name).IsRequired().HasMaxLength(Category.NameMaxLength);
+        // Soft delete (Category.Delete). Deleted categories are hidden everywhere, including Include().
+        builder.HasQueryFilter(e => !e.IsDeleted);
         builder
             .HasMany(e => e.Invarients)
             .WithOne()

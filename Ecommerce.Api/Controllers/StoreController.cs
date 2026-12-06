@@ -1,6 +1,5 @@
 namespace Ecommerce.Api.Controllers;
 
-[Authorize]
 public class StoreController(IMapper mapper, ISender sender, ILogger<StoreController> logger)
     : EcommerceControllerBase(mapper, sender)
 {
@@ -34,6 +33,7 @@ public class StoreController(IMapper mapper, ISender sender, ILogger<StoreContro
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpPost("store")]
     [SwaggerOperation(
         Summary = "Create store",
@@ -65,6 +65,7 @@ public class StoreController(IMapper mapper, ISender sender, ILogger<StoreContro
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpPut("store/{storeGuid:guid}")]
     [SwaggerOperation(
         Summary = "Update store",
@@ -86,12 +87,7 @@ public class StoreController(IMapper mapper, ISender sender, ILogger<StoreContro
     {
         try
         {
-            var command = new UpdateStoreCommand.Command(
-                storeGuid,
-                storeName,
-                AppUserId,
-                UserEmail
-            );
+            var command = new UpdateStoreCommand.Command(storeGuid, storeName);
             var response = await Sender.Send(command, cancellationToken);
             return Ok(response);
         }

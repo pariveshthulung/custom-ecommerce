@@ -7,6 +7,7 @@ public class UserController(IMapper mapper, ISender sender, ILogger<UserControll
 {
     private const string _swaggerOperationTag = "user";
 
+    [Authorize]
     [HttpGet("user/profile")]
     [SwaggerOperation(
         Summary = "User profile",
@@ -33,6 +34,7 @@ public class UserController(IMapper mapper, ISender sender, ILogger<UserControll
         }
     }
 
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [HttpGet("user/{userGuid:guid}")]
     [SwaggerOperation(
         Summary = "Get user",

@@ -18,7 +18,7 @@ public class ProductAddedEventHandler(
             var description =
                 $"Product Added: {Notification.UserEmail} added new product {Notification.ProductName}";
             var eventLog = new EventLog(
-                EventType.ProductAdded,
+                EventType.ProductAdded.Id,
                 description,
                 Notification.UserId,
                 Notification.StoreId

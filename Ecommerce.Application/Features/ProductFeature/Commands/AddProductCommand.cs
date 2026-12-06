@@ -37,7 +37,7 @@ public static class AddProductCommand
                 currentUserService.UserEmail,
                 cancellationToken
             );
-            var newProduct = Product.Create(
+            var newProduct = new Product(
                 request.Name,
                 request.Description,
                 currentUserService.UserEmail,

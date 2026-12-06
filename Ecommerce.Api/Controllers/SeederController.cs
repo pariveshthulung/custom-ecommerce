@@ -2,6 +2,7 @@ using Ecommerce.Application.Features.SeederFeature;
 
 namespace Ecommerce.Api.Controllers;
 
+[DevelopmentOnly]
 public class SeederController(ISender sender, ILogger<AuthController> logger, IMapper mapper)
     : EcommerceControllerBase(mapper, sender)
 {

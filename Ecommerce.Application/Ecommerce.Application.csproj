@@ -12,8 +12,8 @@
 
   <ItemGroup>
     <Folder Include="ApplicationEvents/" />
-    <Folder Include="Features/CategoryFeature/" />
-    <Folder Include="Features/CategoryFeature/Commands/" />
+    <Folder Include="Features/CartFeature/Command/" />
+    <Folder Include="Features/CartItemFeature/Queries/" />
     <Folder Include="Features/CategoryFeature/Queries/" />
     <Folder Include="Features/UserFeature/Commands/" />
   </ItemGroup>

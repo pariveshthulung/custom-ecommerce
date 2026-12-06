@@ -15,7 +15,7 @@ public class SeederRepository(IDbConnection dbConnection, PasswordHasher<AppUser
             bool exists = count > 0;
             if (!exists)
             {
-                var appuser = AppUser.Create(
+                var appuser = new AppUser(
                     "Super",
                     "Admin",
                     "superadmin@gmail.com",
@@ -24,11 +24,12 @@ public class SeederRepository(IDbConnection dbConnection, PasswordHasher<AppUser
                     1,
                     null
                 );
+                var userGuid = Guid.NewGuid();
                 var password = passwordHasher.HashPassword(appuser, "superadmin");
                 var query =
                     $@"INSERT INTO [EcommerceDb].[ecom].[AppUsers] (
-                [FirstName], [LastName], [PhoneNo], [RefreshToken], [RefreshTokenExpiryTime], 
-                [IsPasswordExpire], [IsDeleted], [RoleId], [IsActive], [StoreGuid], 
+                [FirstName],[UserGuid], [LastName], [PhoneNo], [RefreshToken], [RefreshTokenExpiryTime], 
+                [IsPasswordExpire], [IsDeleted], [RoleId], [IsActive], [StoreId], 
                 [Customer_City], [Customer_AddressLine], [Customer_StreetNo], [Customer_Region], 
                 [Customer_PostalCode], [Customer_IsDefault], [UserName], [NormalizedUserName], 
                 [Email], [NormalizedEmail], [EmailConfirmed], [PasswordHash], [SecurityStamp], 
@@ -36,7 +37,7 @@ public class SeederRepository(IDbConnection dbConnection, PasswordHasher<AppUser
                 [LockoutEnd], [LockoutEnabled], [AccessFailedCount],[OrdersId]
                 ) 
                 VALUES (
-                    'Super', 'Admin', '1234567890', 'sample-refresh-token', '2025-12-31 23:59:59', 
+                    'Super','{userGuid}', 'Admin', '1234567890', 'sample-refresh-token', '2025-12-31 23:59:59', 
                     0, 0, 2, 1, Null, 
                     'New York', '123 Main St', '456', 'NY', 
                     '10001', 1, 'johndoe', 'JOHNDOE', 

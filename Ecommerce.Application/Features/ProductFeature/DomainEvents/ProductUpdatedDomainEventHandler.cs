@@ -18,7 +18,7 @@ public class ProductUpdatedDomainEventHandler(
             var description =
                 $"Product updated: {Notification.UserEmail} updated product {Notification.ProductName}";
             var eventlog = new EventLog(
-                EventType.ProductUpdated,
+                EventType.ProductUpdated.Id,
                 description,
                 Notification.UserId,
                 Notification.StoreId

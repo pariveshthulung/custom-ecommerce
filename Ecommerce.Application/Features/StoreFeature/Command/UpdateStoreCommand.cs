@@ -3,8 +3,7 @@ namespace Ecommerce.Application.Features.StoreFeature.Command;
 public static class UpdateStoreCommand
 {
     #region Command
-    public record Command(Guid StoreGuid, string StoreName, long AppuserId, string UserEmail)
-        : ICommand<BaseResult<Response>>;
+    public record Command(Guid StoreGuid, string StoreName) : ICommand<BaseResult<Response>>;
     #endregion
     #region Validation
     public class Validation : AbstractValidator<Command>
@@ -21,8 +20,10 @@ public static class UpdateStoreCommand
     }
     #endregion
     #region Handler
-    public sealed class Handler(IStoreRepository storeRepository)
-        : ICommandHandler<Command, BaseResult<Response>>
+    public sealed class Handler(
+        IStoreRepository storeRepository,
+        ICurrentUserService currentUserService
+    ) : ICommandHandler<Command, BaseResult<Response>>
     {
         public async Task<BaseResult<Response>> Handle(
             Command request,
@@ -35,7 +36,11 @@ public static class UpdateStoreCommand
                     request.StoreGuid,
                     cancellationToken
                 );
-                store!.Update(request.StoreName, request.AppuserId, request.UserEmail);
+                store!.Update(
+                    request.StoreName,
+                    currentUserService.UserId,
+                    currentUserService.UserEmail
+                );
                 storeRepository.Update(store);
                 await storeRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
                 return BaseResult<Response>.Ok(new Response(store.Guid));

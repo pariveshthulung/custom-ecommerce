@@ -34,6 +34,7 @@ public class EcommerceDbContextSeeder
                     // do migrations
                     await _MigrateEnumeration(context, context.RoleEnums);
                     await _MigrateEnumeration(context, context.EventTypes);
+                    await _MigrateEnumeration(context, context.OrderStatusEnums);
                 }
             }
         });

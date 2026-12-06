@@ -19,4 +19,6 @@ public class EventType : Enumeration
         new(6, nameof(ProductUpdated).Humanize().Titleize());
     public static readonly EventType ProductDeleted =
         new(7, nameof(ProductDeleted).Humanize().Titleize());
+    public static readonly EventType OrderCreated =
+        new(8, nameof(OrderCreated).Humanize().Titleize());
 }

@@ -11,5 +11,10 @@ public class OrderItemEntityConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.Property(e => e.OrderId).IsRequired();
         builder.Property(e => e.Quantity).IsRequired();
         builder.Property(e => e.Price).IsRequired();
+        builder
+            .HasOne<Product>()
+            .WithMany()
+            .HasForeignKey(e => e.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
